@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EN↔TR">
+<title>English ↔ Turkish</title>
+<style>
+:root {
+  --blue:#007AFF; --green:#34C759; --orange:#FF9500; --red:#FF3B30;
+  --bg:#F2F2F7; --card:#FFF; --text:#000; --text2:#6C6C70;
+  --sep:#C6C6C8; --tab:rgba(249,249,249,0.94);
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1C1C1E;--text:#FFF;--text2:#8E8E93;--sep:#38383A;--tab:rgba(29,29,31,0.94);}
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100dvh;
+  padding-bottom:calc(68px + env(safe-area-inset-bottom));
+  padding-top:env(safe-area-inset-top);
+}
+
+/* ── TAB BAR ── */
+.tab-bar{
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(58px + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  background:var(--tab);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:.5px solid var(--sep);display:flex;z-index:100;
+}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;cursor:pointer;color:var(--text2);font-size:10px;font-family:inherit;}
+.tab-btn.active{color:var(--blue);}
+.tab-btn svg{width:24px;height:24px;}
+.page{display:none;padding:16px 16px 8px;}
+.page.active{display:block;}
+.page-title{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:16px;}
+
+/* ── TRANSLATOR ── */
+.lang-bar{
+  display:flex;align-items:center;background:var(--card);
+  border-radius:14px;padding:14px 16px;margin-bottom:12px;gap:8px;
+}
+.lang-name{flex:1;text-align:center;font-weight:700;font-size:17px;}
+.swap-btn{
+  background:var(--bg);border:none;border-radius:50%;
+  width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--blue);flex-shrink:0;
+}
+
+/* ── SPEECH CARDS ── */
+.speech-cards{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.speech-card{background:var(--card);border-radius:14px;padding:14px;}
+.sc-label{font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;}
+.sc-text{font-size:19px;line-height:1.45;min-height:52px;word-break:break-word;}
+.sc-placeholder{color:var(--text2);font-size:16px;}
+.sc-actions{display:flex;gap:8px;margin-top:10px;align-items:center;}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--blue);padding:4px;display:inline-flex;}
+.text-btn{background:none;border:none;cursor:pointer;color:var(--text2);font-size:14px;font-family:inherit;}
+.blue-link{background:none;border:none;cursor:pointer;color:var(--blue);font-size:14px;font-weight:600;font-family:inherit;}
+
+/* ── BIG MIC BUTTON ── */
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin:4px 0 16px;}
+.mic-ring{
+  position:relative;width:100px;height:100px;
+  display:flex;align-items:center;justify-content:center;
+}
+.mic-ring::before,.mic-ring::after{
+  content:'';position:absolute;border-radius:50%;
+  animation:none;opacity:0;
+}
+.mic-ring.listening::before{
+  width:100%;height:100%;border:3px solid var(--red);
+  animation:pulse1 1.4s ease-out infinite;
+}
+.mic-ring.listening::after{
+  width:130%;height:130%;border:2px solid var(--red);
+  animation:pulse1 1.4s ease-out infinite .5s;
+}
+@keyframes pulse1{0%{opacity:.7;transform:scale(.7);}100%{opacity:0;transform:scale(1.2);}}
+.mic-btn-big{
+  width:80px;height:80px;border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--blue);color:#fff;position:relative;z-index:1;
+  box-shadow:0 4px 20px rgba(0,122,255,.35);transition:transform .1s,background .2s;
+}
+.mic-btn-big:active{transform:scale(.93);}
+.mic-btn-big.listening{background:var(--red);box-shadow:0 4px 20px rgba(255,59,48,.35);}
+.mic-btn-big.translating{background:var(--orange);box-shadow:0 4px 20px rgba(255,149,0,.35);}
+.mic-btn-big.speaking{background:var(--green);box-shadow:0 4px 20px rgba(52,199,89,.35);}
+.mic-btn-big svg{width:38px;height:38px;}
+.mic-status{font-size:15px;font-weight:600;color:var(--text2);letter-spacing:.2px;}
+.mic-status.active{color:var(--text);}
+
+/* ── TOGGLES ── */
+.toggles-row{display:flex;gap:8px;margin-bottom:14px;}
+.toggle-card{
+  flex:1;background:var(--card);border-radius:12px;padding:10px 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.toggle-label{font-size:13px;font-weight:500;color:var(--text);}
+.toggle-sub{font-size:11px;color:var(--text2);}
+.ios-toggle{position:relative;width:44px;height:26px;flex-shrink:0;}
+.ios-toggle input{opacity:0;width:0;height:0;}
+.ios-slider{
+  position:absolute;inset:0;border-radius:13px;
+  background:#d1d1d6;cursor:pointer;transition:background .2s;
+}
+.ios-slider::before{
+  content:'';position:absolute;width:22px;height:22px;
+  border-radius:50%;background:#fff;top:2px;left:2px;
+  transition:transform .2s;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);
+}
+.ios-toggle input:checked + .ios-slider{background:var(--green);}
+.ios-toggle input:checked + .ios-slider::before{transform:translateX(18px);}
+
+/* ── STATUS ── */
+.net-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);margin-bottom:12px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.dot.off{background:var(--orange);}
+
+/* ── DICTIONARY ── */
+.dir-toggle{display:flex;background:var(--card);border-radius:10px;padding:3px;margin-bottom:10px;}
+.dir-btn{flex:1;padding:8px 4px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;background:none;color:var(--text2);font-family:inherit;}
+.dir-btn.active{background:var(--blue);color:#fff;}
+.search-box{display:flex;align-items:center;background:var(--card);border-radius:12px;padding:10px 14px;gap:8px;margin-bottom:10px;}
+.search-box input{flex:1;background:none;border:none;outline:none;font-size:16px;color:var(--text);font-family:inherit;}
+.search-box input::placeholder{color:var(--text2);}
+.cats{overflow-x:auto;margin-bottom:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.cats::-webkit-scrollbar{display:none;}
+.cats-inner{display:flex;gap:7px;width:max-content;padding-bottom:2px;}
+.chip{background:var(--card);border:none;border-radius:20px;padding:7px 13px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text);white-space:nowrap;font-family:inherit;}
+.chip.active{background:var(--blue);color:#fff;}
+.dcount{font-size:12px;color:var(--text2);margin-bottom:8px;}
+.words{display:flex;flex-direction:column;gap:1px;margin-bottom:20px;}
+.word-row{background:var(--card);padding:12px 14px;display:flex;align-items:center;gap:12px;}
+.word-row:first-child{border-radius:14px 14px 0 0;}
+.word-row:last-child{border-radius:0 0 14px 14px;}
+.word-row:only-child{border-radius:14px;}
+.word-texts{flex:1;min-width:0;}
+.w-pri{font-size:16px;font-weight:500;}
+.w-sec{font-size:14px;color:var(--text2);margin-top:2px;}
+.word-speak{background:none;border:none;cursor:pointer;color:var(--blue);padding:6px;flex-shrink:0;}
+.empty{text-align:center;padding:48px 16px;color:var(--text2);font-size:16px;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:rgba(40,40,40,.92);color:#fff;padding:10px 20px;
+  border-radius:20px;font-size:14px;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;z-index:999;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- ══ TRANSLATE PAGE ══ -->
+<div id="pg-translate" class="page active">
+  <div class="page-title">Translator</div>
+
+  <div class="net-row">
+    <div class="dot" id="dot"></div>
+    <span id="net-txt">Checking…</span>
+  </div>
+
+  <!-- Language bar -->
+  <div class="lang-bar">
+    <div class="lang-name" id="src-name">English</div>
+    <button class="swap-btn" onclick="swapLangs()" title="Swap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+      </svg>
+    </button>
+    <div class="lang-name" id="tgt-name">Turkish</div>
+  </div>
+
+  <!-- Speech cards -->
+  <div class="speech-cards">
+    <div class="speech-card">
+      <div class="sc-label">
+        <span id="heard-lbl">You said (English)</span>
+        <button class="text-btn" id="clear-btn" onclick="clearAll()" style="display:none">Clear</button>
+      </div>
+      <div class="sc-text sc-placeholder" id="heard-text">Tap the mic below and speak…</div>
+      <div class="sc-actions" id="heard-actions" style="display:none">
+        <button class="icon-btn" onclick="speakHeard()" title="Hear original">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="speech-card">
+      <div class="sc-label">
+        <span id="xlat-lbl">Translation (Turkish)</span>
+        <button class="blue-link" id="copy-btn" onclick="copyXlat()" style="display:none">Copy</button>
+      </div>
+      <div class="sc-text sc-placeholder" id="xlat-text">Translation will appear here</div>
+      <div class="sc-actions" id="xlat-actions" style="display:none">
+        <button class="icon-btn" onclick="speakXlat()" title="Hear translation" id="speak-xlat-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM16.5 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Big mic -->
+  <div class="mic-wrap">
+    <div class="mic-ring" id="mic-ring">
+      <button class="mic-btn-big" id="mic-btn" onclick="toggleMic()">
+        <svg id="mic-icon" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="mic-status" id="mic-status">Tap to speak</div>
+  </div>
+
+  <!-- Toggles -->
+  <div class="toggles-row">
+    <div class="toggle-card">
+      <div>
+        <div class="toggle-label">Auto-speak</div>
+        <div class="toggle-sub">Speak translation aloud</div>
+      </div>
+      <label class="ios-toggle">
+        <input type="checkbox" id="toggle-speak" checked onchange="onToggleChange()">
+        <span class="ios-slider"></span>
+      </label>
+    </div>
+    <div class="toggle-card">
+      <div>
+        <div class="toggle-label">Conversation</div>
+        <div class="toggle-sub">Auto-flip &amp; re-listen</div>
+      </div>
+      <label class="ios-toggle">
+        <input type="checkbox" id="toggle-loop" onchange="onToggleChange()">
+        <span class="ios-slider"></span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DICTIONARY PAGE ══ -->
+<div id="pg-dictionary" class="page">
+  <div class="page-title">Dictionary</div>
+
+  <div class="dir-toggle">
+    <button class="dir-btn active" id="d-en" onclick="setDictDir(true)">English → Turkish</button>
+    <button class="dir-btn" id="d-tr" onclick="setDictDir(false)">Turkish → English</button>
+  </div>
+
+  <div class="search-box">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="dsearch" placeholder="Search English words…" oninput="renderDict()">
+    <button class="text-btn" id="dsearch-x" onclick="clearDS()" style="display:none">✕</button>
+  </div>
+
+  <div class="cats"><div class="cats-inner" id="chips"></div></div>
+  <div class="dcount" id="dcount"></div>
+  <div class="words" id="wlist"></div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-translate" onclick="showTab('translate')">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+    Translate
+  </button>
+  <button class="tab-btn" id="tab-dictionary" onclick="showTab('dictionary')">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/></svg>
+    Dictionary
+  </button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  DICTIONARY DATA
+// ══════════════════════════════════════════════════
+const DICT=[
+  ["Hello","Merhaba","Greetings"],["Hi","Selam","Greetings"],
+  ["Good morning","Günaydın","Greetings"],["Good evening","İyi akşamlar","Greetings"],
+  ["Good night","İyi geceler","Greetings"],["Goodbye","Hoşça kal","Greetings"],
+  ["See you later","Görüşürüz","Greetings"],["How are you?","Nasılsın?","Greetings"],
+  ["I am fine","İyiyim","Greetings"],["Thank you","Teşekkür ederim","Greetings"],
+  ["Thanks","Teşekkürler","Greetings"],["You're welcome","Rica ederim","Greetings"],
+  ["Please","Lütfen","Greetings"],["Excuse me","Affedersiniz","Greetings"],
+  ["Sorry","Özür dilerim","Greetings"],["Yes","Evet","Greetings"],["No","Hayır","Greetings"],
+  ["Maybe","Belki","Greetings"],["Welcome","Hoş geldiniz","Greetings"],
+  ["Congratulations","Tebrikler","Greetings"],["Happy birthday","Mutlu yıllar","Greetings"],
+  ["Nice to meet you","Tanıştığımıza memnun oldum","Greetings"],
+  ["Zero","Sıfır","Numbers"],["One","Bir","Numbers"],["Two","İki","Numbers"],
+  ["Three","Üç","Numbers"],["Four","Dört","Numbers"],["Five","Beş","Numbers"],
+  ["Six","Altı","Numbers"],["Seven","Yedi","Numbers"],["Eight","Sekiz","Numbers"],
+  ["Nine","Dokuz","Numbers"],["Ten","On","Numbers"],["Eleven","On bir","Numbers"],
+  ["Twelve","On iki","Numbers"],["Twenty","Yirmi","Numbers"],["Thirty","Otuz","Numbers"],
+  ["Forty","Kırk","Numbers"],["Fifty","Elli","Numbers"],["Hundred","Yüz","Numbers"],
+  ["Thousand","Bin","Numbers"],["Million","Milyon","Numbers"],["Half","Yarım","Numbers"],
+  ["Monday","Pazartesi","Time"],["Tuesday","Salı","Time"],["Wednesday","Çarşamba","Time"],
+  ["Thursday","Perşembe","Time"],["Friday","Cuma","Time"],["Saturday","Cumartesi","Time"],
+  ["Sunday","Pazar","Time"],["January","Ocak","Time"],["February","Şubat","Time"],
+  ["March","Mart","Time"],["April","Nisan","Time"],["May","Mayıs","Time"],
+  ["June","Haziran","Time"],["July","Temmuz","Time"],["August","Ağustos","Time"],
+  ["September","Eylül","Time"],["October","Ekim","Time"],["November","Kasım","Time"],
+  ["December","Aralık","Time"],["Today","Bugün","Time"],["Tomorrow","Yarın","Time"],
+  ["Yesterday","Dün","Time"],["Now","Şimdi","Time"],["Morning","Sabah","Time"],
+  ["Afternoon","Öğleden sonra","Time"],["Evening","Akşam","Time"],["Night","Gece","Time"],
+  ["Week","Hafta","Time"],["Month","Ay","Time"],["Year","Yıl","Time"],
+  ["Hour","Saat","Time"],["Minute","Dakika","Time"],
+  ["Red","Kırmızı","Colors"],["Blue","Mavi","Colors"],["Green","Yeşil","Colors"],
+  ["Yellow","Sarı","Colors"],["Orange","Turuncu","Colors"],["Purple","Mor","Colors"],
+  ["Pink","Pembe","Colors"],["Black","Siyah","Colors"],["White","Beyaz","Colors"],
+  ["Gray","Gri","Colors"],["Brown","Kahverengi","Colors"],["Gold","Altın rengi","Colors"],
+  ["Water","Su","Food"],["Tea","Çay","Food"],["Coffee","Kahve","Food"],
+  ["Juice","Meyve suyu","Food"],["Milk","Süt","Food"],["Beer","Bira","Food"],
+  ["Wine","Şarap","Food"],["Bread","Ekmek","Food"],["Rice","Pilav","Food"],
+  ["Meat","Et","Food"],["Chicken","Tavuk","Food"],["Fish","Balık","Food"],
+  ["Egg","Yumurta","Food"],["Cheese","Peynir","Food"],["Butter","Tereyağı","Food"],
+  ["Salt","Tuz","Food"],["Sugar","Şeker","Food"],["Soup","Çorba","Food"],
+  ["Salad","Salata","Food"],["Apple","Elma","Food"],["Orange (fruit)","Portakal","Food"],
+  ["Banana","Muz","Food"],["Tomato","Domates","Food"],["Potato","Patates","Food"],
+  ["Onion","Soğan","Food"],["Dessert","Tatlı","Food"],["Ice cream","Dondurma","Food"],
+  ["Breakfast","Kahvaltı","Food"],["Lunch","Öğle yemeği","Food"],
+  ["Dinner","Akşam yemeği","Food"],["Restaurant","Restoran","Food"],
+  ["Menu","Menü","Food"],["Bill","Hesap","Food"],["Delicious","Lezzetli","Food"],
+  ["Airport","Havalimanı","Travel"],["Train station","Tren istasyonu","Travel"],
+  ["Bus stop","Otobüs durağı","Travel"],["Hotel","Otel","Travel"],
+  ["Room","Oda","Travel"],["Passport","Pasaport","Travel"],["Ticket","Bilet","Travel"],
+  ["Luggage","Bagaj","Travel"],["Taxi","Taksi","Travel"],["Bus","Otobüs","Travel"],
+  ["Train","Tren","Travel"],["Plane","Uçak","Travel"],["Ferry","Feribot","Travel"],
+  ["Map","Harita","Travel"],["Address","Adres","Travel"],["Street","Sokak","Travel"],
+  ["City","Şehir","Travel"],["Country","Ülke","Travel"],["Beach","Plaj","Travel"],
+  ["Museum","Müze","Travel"],["Mosque","Cami","Travel"],["Market","Çarşı","Travel"],
+  ["Reservation","Rezervasyon","Travel"],["Check-in","Giriş","Travel"],
+  ["Help!","İmdat! / Yardım!","Emergency"],
+  ["Call the police","Polisi arayın","Emergency"],
+  ["Call an ambulance","Ambulans çağırın","Emergency"],
+  ["Fire!","Yangın!","Emergency"],["I am lost","Kayboldum","Emergency"],
+  ["I am sick","Hastayım","Emergency"],["I am injured","Yaralandım","Emergency"],
+  ["Hospital","Hastane","Emergency"],["Doctor","Doktor","Emergency"],
+  ["Police","Polis","Emergency"],["Pharmacy","Eczane","Emergency"],
+  ["Emergency","Acil","Emergency"],["I need help","Yardıma ihtiyacım var","Emergency"],
+  ["I don't understand","Anlamıyorum","Emergency"],
+  ["Do you speak English?","İngilizce biliyor musunuz?","Emergency"],
+  ["Head","Baş","Body"],["Eye","Göz","Body"],["Ear","Kulak","Body"],
+  ["Nose","Burun","Body"],["Mouth","Ağız","Body"],["Tooth","Diş","Body"],
+  ["Neck","Boyun","Body"],["Shoulder","Omuz","Body"],["Arm","Kol","Body"],
+  ["Hand","El","Body"],["Finger","Parmak","Body"],["Chest","Göğüs","Body"],
+  ["Back","Sırt","Body"],["Stomach","Karın","Body"],["Leg","Bacak","Body"],
+  ["Knee","Diz","Body"],["Foot","Ayak","Body"],["Pain","Ağrı","Body"],
+  ["Fever","Ateş","Body"],["Heart","Kalp","Body"],
+  ["Sun","Güneş","Weather"],["Sunny","Güneşli","Weather"],["Cloud","Bulut","Weather"],
+  ["Cloudy","Bulutlu","Weather"],["Rain","Yağmur","Weather"],["Rainy","Yağmurlu","Weather"],
+  ["Snow","Kar","Weather"],["Wind","Rüzgar","Weather"],["Hot","Sıcak","Weather"],
+  ["Cold","Soğuk","Weather"],["Warm","Ilık","Weather"],["Fog","Sis","Weather"],
+  ["Storm","Fırtına","Weather"],["Thunder","Gök gürültüsü","Weather"],
+  ["Temperature","Sıcaklık","Weather"],["Degrees","Derece","Weather"],
+  ["How much?","Ne kadar?","Shopping"],["Expensive","Pahalı","Shopping"],
+  ["Cheap","Ucuz","Shopping"],["Price","Fiyat","Shopping"],["Money","Para","Shopping"],
+  ["Cash","Nakit","Shopping"],["Credit card","Kredi kartı","Shopping"],
+  ["Receipt","Fiş","Shopping"],["Discount","İndirim","Shopping"],
+  ["Store","Mağaza","Shopping"],["Supermarket","Süpermarket","Shopping"],
+  ["Open","Açık","Shopping"],["Closed","Kapalı","Shopping"],
+  ["Size","Beden","Shopping"],["Change (coins)","Para üstü","Shopping"],
+  ["Mother","Anne","Family"],["Father","Baba","Family"],
+  ["Sister","Kız kardeş","Family"],["Brother","Erkek kardeş","Family"],
+  ["Son","Oğul","Family"],["Daughter","Kız","Family"],
+  ["Grandmother","Büyükanne","Family"],["Grandfather","Büyükbaba","Family"],
+  ["Aunt","Teyze","Family"],["Uncle","Amca","Family"],["Cousin","Kuzen","Family"],
+  ["Husband","Koca","Family"],["Wife","Eş","Family"],["Friend","Arkadaş","Family"],
+  ["Baby","Bebek","Family"],["Child","Çocuk","Family"],
+  ["To go","Gitmek","Verbs"],["To come","Gelmek","Verbs"],["To eat","Yemek","Verbs"],
+  ["To drink","İçmek","Verbs"],["To sleep","Uyumak","Verbs"],["To work","Çalışmak","Verbs"],
+  ["To speak","Konuşmak","Verbs"],["To understand","Anlamak","Verbs"],
+  ["To know","Bilmek","Verbs"],["To see","Görmek","Verbs"],["To hear","Duymak","Verbs"],
+  ["To want","İstemek","Verbs"],["To need","İhtiyaç duymak","Verbs"],
+  ["To buy","Satın almak","Verbs"],["To pay","Ödemek","Verbs"],
+  ["To help","Yardım etmek","Verbs"],["To find","Bulmak","Verbs"],
+  ["To open","Açmak","Verbs"],["To close","Kapatmak","Verbs"],
+  ["To wait","Beklemek","Verbs"],["To read","Okumak","Verbs"],
+  ["To write","Yazmak","Verbs"],["To call","Aramak","Verbs"],
+  ["To give","Vermek","Verbs"],["To take","Almak","Verbs"],["To like","Sevmek","Verbs"],
+  ["Good","İyi","Adjectives"],["Bad","Kötü","Adjectives"],["Big","Büyük","Adjectives"],
+  ["Small","Küçük","Adjectives"],["New","Yeni","Adjectives"],["Old","Eski","Adjectives"],
+  ["Fast","Hızlı","Adjectives"],["Slow","Yavaş","Adjectives"],["Easy","Kolay","Adjectives"],
+  ["Difficult","Zor","Adjectives"],["Beautiful","Güzel","Adjectives"],
+  ["Clean","Temiz","Adjectives"],["Dirty","Kirli","Adjectives"],
+  ["Full","Dolu","Adjectives"],["Empty","Boş","Adjectives"],
+  ["Near","Yakın","Adjectives"],["Far","Uzak","Adjectives"],
+  ["Hungry","Aç","Adjectives"],["Tired","Yorgun","Adjectives"],
+  ["Busy","Meşgul","Adjectives"],["Important","Önemli","Adjectives"],
+  ["Correct","Doğru","Adjectives"],["Wrong","Yanlış","Adjectives"],
+  ["Safe","Güvenli","Adjectives"],["Dangerous","Tehlikeli","Adjectives"],
+  ["Left","Sol","Directions"],["Right","Sağ","Directions"],
+  ["Straight ahead","Düz ileri","Directions"],["Turn left","Sola dön","Directions"],
+  ["Turn right","Sağa dön","Directions"],["North","Kuzey","Directions"],
+  ["South","Güney","Directions"],["East","Doğu","Directions"],
+  ["West","Batı","Directions"],["Here","Burada","Directions"],
+  ["There","Orada","Directions"],["Bridge","Köprü","Directions"],
+  ["Intersection","Kavşak","Directions"],["Where is...?","...nerede?","Directions"],
+  ["Traffic light","Trafik ışığı","Directions"],
+  ["I don't speak Turkish","Türkçe bilmiyorum","Phrases"],
+  ["Please speak slowly","Lütfen yavaş konuşun","Phrases"],
+  ["Please repeat that","Lütfen tekrar eder misiniz?","Phrases"],
+  ["Where is the bathroom?","Tuvalet nerede?","Phrases"],
+  ["Can you help me?","Yardımcı olur musunuz?","Phrases"],
+  ["How much does it cost?","Fiyatı ne kadar?","Phrases"],
+  ["I am a tourist","Ben bir turistim","Phrases"],
+  ["What time is it?","Saat kaç?","Phrases"],
+  ["No problem","Sorun değil","Phrases"],["Of course","Tabii ki","Phrases"],
+  ["Bon appétit","Afiyet olsun","Phrases"],["Cheers!","Şerefe!","Phrases"],
+  ["I love Turkey","Türkiye'yi seviyorum","Phrases"],
+  ["It's very nice","Çok güzel","Phrases"],
+  ["Can I have the menu?","Menüyü alabilir miyim?","Phrases"],
+  ["I am vegetarian","Ben vejeteryanım","Phrases"],
+  ["I am from England","İngiltere'den geliyorum","Phrases"],
+];
+
+const CATS=["All",...new Set(DICT.map(d=>d[2]))];
+const EMOJI={All:"📚",Greetings:"👋",Numbers:"🔢",Time:"⏰",Colors:"🎨",Food:"🍎",
+  Travel:"✈️",Emergency:"🚨",Body:"🫀",Weather:"☁️",Shopping:"🛍️",
+  Family:"👨‍👩‍👧",Verbs:"⚡",Adjectives:"✨",Directions:"🧭",Phrases:"💬"};
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let isEnToTr = true;   // current translation direction
+let isRec    = false;
+let recog    = null;
+let curUtter = null;
+let isDictEn = true;
+let selCat   = "All";
+
+// ══════════════════════════════════════════════════
+//  TABS & NETWORK
+// ══════════════════════════════════════════════════
+function showTab(t){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pg-'+t).classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+}
+function updateNet(){
+  const on=navigator.onLine;
+  document.getElementById('dot').className='dot'+(on?'':' off');
+  document.getElementById('net-txt').textContent=on
+    ?'Online — live translation ready'
+    :'Offline — dictionary works, translation limited';
+}
+window.addEventListener('online',updateNet);
+window.addEventListener('offline',updateNet);
+updateNet();
+
+// ══════════════════════════════════════════════════
+//  LANGUAGE CONTROLS
+// ══════════════════════════════════════════════════
+function setDirection(enToTr){
+  isEnToTr=enToTr;
+  document.getElementById('src-name').textContent  = enToTr?'English':'Turkish';
+  document.getElementById('tgt-name').textContent  = enToTr?'Turkish':'English';
+  document.getElementById('heard-lbl').textContent = 'You said ('+(enToTr?'English':'Turkish')+')';
+  document.getElementById('xlat-lbl').textContent  = 'Translation ('+(enToTr?'Turkish':'English')+')';
+}
+
+function swapLangs(){
+  // Swap displayed texts
+  const ht=document.getElementById('heard-text');
+  const xt=document.getElementById('xlat-text');
+  const isHtPlaceholder = ht.classList.contains('sc-placeholder');
+  const isXtPlaceholder = xt.classList.contains('sc-placeholder');
+  const htText = isHtPlaceholder ? '' : ht.textContent;
+  const xtText = isXtPlaceholder ? '' : xt.textContent;
+  setDirection(!isEnToTr);
+  if(xtText){ ht.textContent=xtText; ht.classList.remove('sc-placeholder'); }
+  else       { ht.textContent='Tap the mic below and speak…'; ht.classList.add('sc-placeholder'); }
+  if(htText){ xt.textContent=htText; xt.classList.remove('sc-placeholder'); }
+  else       { xt.textContent='Translation will appear here'; xt.classList.add('sc-placeholder'); }
+  updateCardButtons();
+}
+
+function clearAll(){
+  if(isRec) stopMic();
+  const ht=document.getElementById('heard-text');
+  const xt=document.getElementById('xlat-text');
+  ht.textContent='Tap the mic below and speak…'; ht.classList.add('sc-placeholder');
+  xt.textContent='Translation will appear here'; xt.classList.add('sc-placeholder');
+  updateCardButtons();
+}
+
+function updateCardButtons(){
+  const ht=document.getElementById('heard-text');
+  const xt=document.getElementById('xlat-text');
+  const hasH=!ht.classList.contains('sc-placeholder');
+  const hasX=!xt.classList.contains('sc-placeholder');
+  document.getElementById('heard-actions').style.display = hasH?'flex':'none';
+  document.getElementById('xlat-actions').style.display  = hasX?'flex':'none';
+  document.getElementById('copy-btn').style.display      = hasX?'inline':'none';
+  document.getElementById('clear-btn').style.display     = (hasH||hasX)?'inline':'none';
+}
+
+// ══════════════════════════════════════════════════
+//  TRANSLATION API
+// ══════════════════════════════════════════════════
+async function translateText(text){
+  const pair = isEnToTr ? 'en|tr' : 'tr|en';
+  const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`);
+  const d = await r.json();
+  if(d.responseStatus===200) return d.responseData.translatedText;
+  throw new Error('api');
+}
+
+function dictFallback(text){
+  const q=text.toLowerCase().trim();
+  for(const[en,tr] of DICT){ if(isEnToTr&&en.toLowerCase()===q) return tr; if(!isEnToTr&&tr.toLowerCase()===q) return en; }
+  for(const[en,tr] of DICT){ if(isEnToTr&&en.toLowerCase().includes(q)) return tr; if(!isEnToTr&&tr.toLowerCase().includes(q)) return en; }
+  return null;
+}
+
+// ══════════════════════════════════════════════════
+//  LIVE MIC FLOW
+// ══════════════════════════════════════════════════
+function toggleMic(){ isRec ? stopMic() : startMic(); }
+
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('Speech recognition not supported — use Chrome or Safari 14.5+'); return; }
+  if(curUtter){ speechSynthesis.cancel(); curUtter=null; }
+
+  recog=new SR();
+  recog.continuous=false;
+  recog.interimResults=true;
+  recog.lang = isEnToTr?'en-US':'tr-TR';
+
+  recog.onstart=()=>{
+    isRec=true;
+    setMicState('listening','Listening…');
+  };
+
+  recog.onresult=e=>{
+    let t='';
+    for(let i=e.resultIndex;i<e.results.length;i++) t+=e.results[i][0].transcript;
+    const ht=document.getElementById('heard-text');
+    ht.textContent=t; ht.classList.remove('sc-placeholder');
+    updateCardButtons();
+  };
+
+  recog.onend=async()=>{
+    isRec=false;
+    const spokenText=document.getElementById('heard-text').textContent.trim();
+    if(!spokenText||document.getElementById('heard-text').classList.contains('sc-placeholder')){
+      setMicState('idle','Tap to speak'); return;
+    }
+    // Auto-translate
+    setMicState('translating','Translating…');
+    let result=null;
+    try{
+      if(!navigator.onLine) throw new Error('offline');
+      result=await translateText(spokenText);
+    } catch(e){
+      result=dictFallback(spokenText);
+      if(result) toast('Offline: dictionary match');
+    }
+    const xt=document.getElementById('xlat-text');
+    if(result){
+      xt.textContent=result; xt.classList.remove('sc-placeholder');
+      updateCardButtons();
+      // Auto-speak
+      if(document.getElementById('toggle-speak').checked){
+        setMicState('speaking','Speaking…');
+        await speakAndWait(result, isEnToTr?'tr-TR':'en-US');
+      }
+      // Conversation loop
+      if(document.getElementById('toggle-loop').checked){
+        setDirection(!isEnToTr);
+        await sleep(600);
+        setMicState('idle','Tap to speak');
+        startMic();
+        return;
+      }
+    } else {
+      xt.textContent='⚠️ Could not translate. Check your connection.';
+      xt.classList.add('sc-placeholder');
+      toast('Translation failed');
+    }
+    setMicState('idle','Tap to speak');
+  };
+
+  recog.onerror=e=>{
+    const msg=e.error==='not-allowed'?'Microphone access denied — check Safari settings':
+              e.error==='no-speech'?'No speech detected':'Mic error';
+    toast(msg);
+    setMicState('idle','Tap to speak');
+    isRec=false;
+  };
+
+  recog.start();
+}
+
+function stopMic(){
+  isRec=false;
+  if(recog){ try{recog.stop();}catch(e){} recog=null; }
+  setMicState('idle','Tap to speak');
+}
+
+function setMicState(state, label){
+  const btn=document.getElementById('mic-btn');
+  const ring=document.getElementById('mic-ring');
+  const icon=document.getElementById('mic-icon');
+  const status=document.getElementById('mic-status');
+  btn.className='mic-btn-big'+(state!=='idle'?' '+state:'');
+  ring.className='mic-ring'+(state==='listening'?' listening':'');
+  status.className='mic-status'+(state!=='idle'?' active':'');
+  status.textContent=label;
+  // Icon swap
+  if(state==='listening'){
+    icon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2"/>';
+  } else if(state==='speaking'){
+    icon.innerHTML='<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM16.5 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+  } else if(state==='translating'){
+    icon.innerHTML='<path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>';
+  } else {
+    icon.innerHTML='<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  TTS
+// ══════════════════════════════════════════════════
+function speakAndWait(text, lang){
+  return new Promise(resolve=>{
+    if(!window.speechSynthesis){ resolve(); return; }
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang; u.rate=0.88;
+    u.onend=()=>{ curUtter=null; resolve(); };
+    u.onerror=()=>{ curUtter=null; resolve(); };
+    curUtter=u;
+    speechSynthesis.speak(u);
+  });
+}
+
+function speakHeard(){
+  const t=document.getElementById('heard-text');
+  if(!t.classList.contains('sc-placeholder'))
+    speakAndWait(t.textContent, isEnToTr?'en-US':'tr-TR');
+}
+function speakXlat(){
+  const t=document.getElementById('xlat-text');
+  if(!t.classList.contains('sc-placeholder'))
+    speakAndWait(t.textContent, isEnToTr?'tr-TR':'en-US');
+}
+function copyXlat(){
+  const t=document.getElementById('xlat-text');
+  if(t.classList.contains('sc-placeholder')) return;
+  (navigator.clipboard?navigator.clipboard.writeText(t.textContent):Promise.reject())
+    .catch(()=>{const e=document.createElement('textarea');e.value=t.textContent;document.body.appendChild(e);e.select();document.execCommand('copy');document.body.removeChild(e);});
+  toast('Copied to clipboard');
+}
+
+function onToggleChange(){}  // toggles are read live, no action needed
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+// ══════════════════════════════════════════════════
+//  DICTIONARY
+// ══════════════════════════════════════════════════
+function setDictDir(en){
+  isDictEn=en;
+  document.getElementById('d-en').classList.toggle('active', en);
+  document.getElementById('d-tr').classList.toggle('active',!en);
+  document.getElementById('dsearch').placeholder=en?'Search English words…':'Türkçe kelime ara…';
+  renderDict();
+}
+function clearDS(){
+  document.getElementById('dsearch').value='';
+  document.getElementById('dsearch-x').style.display='none';
+  renderDict();
+}
+function buildChips(){
+  document.getElementById('chips').innerHTML=CATS.map(c=>
+    `<button class="chip${c===selCat?' active':''}" onclick="pickCat('${c}')">${EMOJI[c]||''} ${c}</button>`
+  ).join('');
+}
+function pickCat(c){ selCat=c; buildChips(); renderDict(); }
+function renderDict(){
+  const q=document.getElementById('dsearch').value.trim().toLowerCase();
+  document.getElementById('dsearch-x').style.display=q?'block':'none';
+  let entries=DICT;
+  if(selCat!=='All') entries=entries.filter(e=>e[2]===selCat);
+  if(q) entries=entries.filter(e=>(isDictEn?e[0]:e[1]).toLowerCase().includes(q));
+  entries=[...entries].sort((a,b)=>(isDictEn?a[0]:a[1]).localeCompare(isDictEn?b[0]:b[1]));
+  document.getElementById('dcount').textContent=`${entries.length} word${entries.length!==1?'s':''}`;
+  document.getElementById('wlist').innerHTML=entries.length===0
+    ?'<div class="empty">No words found</div>'
+    :entries.map(([en,tr])=>{
+      const pri=isDictEn?en:tr, sec=isDictEn?tr:en, lang=isDictEn?'en-US':'tr-TR';
+      return `<div class="word-row">
+        <div class="word-texts">
+          <div class="w-pri">${esc(pri)}</div>
+          <div class="w-sec">${esc(sec)}</div>
+        </div>
+        <button class="word-speak" onclick="speakAndWait('${escJ(pri)}','${lang}')" title="Listen">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+        </button>
+      </div>`;
+    }).join('');
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJ(s){ return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+// ══════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════
+let toastT;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+// ── INIT ──
+buildChips();
+renderDict();
+setDirection(true);
+</script>
+</body>
+</html>
